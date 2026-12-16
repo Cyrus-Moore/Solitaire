@@ -1,0 +1,148 @@
+package dev.cyrusmoore.solitaire;
+import java.util.List;
+import javafx.geometry.Pos;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
+
+// Draws one GameState on screen. It only shows the game, all the rules stay in GameState.
+class BoardView extends Pane {
+
+    static final int CARD_WIDTH = 90;
+    static final int CARD_HEIGHT = 126;
+    static final int GAP = 20;
+    static final int OVERLAP = 32;
+    static final int TOP_ROW_Y = GAP;
+    static final int TOP_ROW_X_OFFSET = GAP;
+    static final int COLUMNS_Y = TOP_ROW_Y + CARD_HEIGHT + 2 * GAP;
+
+    static final int WIDTH = (GAP * 5) + GameState.COLUMNS * (CARD_WIDTH + GAP);
+    static final int HEIGHT = 900;
+
+    BoardView() {
+        setPrefSize(WIDTH, HEIGHT);
+        setStyle("-fx-background-color: #006536;");
+    }
+
+    // Clears the board and draws the given position from scratch.
+    void draw(GameState state) {
+        getChildren().clear();
+
+        // Free cells go in the first four places of the top row.
+        for (int i = 0; i < GameState.FREE_CELLS; i++) {
+            Card card = state.freeCells[i];
+            StackPane cell;
+            if (card == null) {
+                cell = emptySpace("");
+            } else {
+                cell = cardFace(card);
+            }
+            place(cell, i, -TOP_ROW_X_OFFSET, TOP_ROW_Y);
+        }
+
+        // Foundations go in the last four places of the top row.
+        for (Card.Suit suit : Card.Suit.values()) {
+            int top = state.foundations[suit.ordinal()];
+            StackPane pile;
+            if (top == 0) {
+                pile = emptySpace(symbol(suit));
+            } else {
+                Card.Rank topRank = Card.Rank.values()[top - 1];
+                pile = cardFace(new Card(topRank, suit));
+            }
+            place(pile, GameState.FREE_CELLS + suit.ordinal(), TOP_ROW_X_OFFSET, TOP_ROW_Y);
+        }
+
+        // Columns are drawn top to bottom, so each card overlaps the one before it.
+        for (int i = 0; i < GameState.COLUMNS; i++) {
+            List<Card> column = state.columns.get(i);
+            place(emptySpace(""), i, 0, COLUMNS_Y);
+            for (int row = 0; row < column.size(); row++) {
+                place(cardFace(column.get(row)), i, 0, COLUMNS_Y + row * OVERLAP);
+            }
+        }
+    }
+
+    // Puts a card on the board. Position is 0 to 7 from the left, xOffset nudges it by some pixels.
+    private void place(StackPane item, int position, int xOffset, int y) {
+        item.setLayoutX((GAP * 3) + position * (CARD_WIDTH + GAP) + xOffset);
+        item.setLayoutY(y);
+        getChildren().add(item);
+    }
+
+    // Draws a card: a white rectangle with its name in the corner and a large suit in the middle.
+    private StackPane cardFace(Card card) {
+
+        Color colour;
+        if (isRed(card.suit())) {
+            colour = Color.rgb(200, 0, 20);
+        } else {
+            colour = Color.rgb(20, 20, 20);
+        }
+        String suit = symbol(card.suit());
+
+        Text corner = text(label(card.rank()) + suit, 20, colour);
+        corner.setTranslateX(8);
+        corner.setTranslateY(4);
+        StackPane.setAlignment(corner, Pos.TOP_LEFT);
+
+        return new StackPane(outline(Color.rgb(240, 240, 240), Color.BLACK), text(suit, 44, colour), corner);
+    }
+
+    // Draws an empty space.
+    private StackPane emptySpace(String symbol) {
+        Color faded = Color.rgb(255, 255, 255, 0.4);
+        return new StackPane(outline(Color.rgb(0, 0, 0, 0.15), faded), text(symbol, 44, faded));
+    }
+
+    private Rectangle outline(Color fill, Color border) {
+        Rectangle rectangle = new Rectangle(CARD_WIDTH, CARD_HEIGHT, fill);
+        rectangle.setStroke(border);
+        rectangle.setArcWidth(16);
+        rectangle.setArcHeight(16);
+        return rectangle;
+    }
+
+    private Text text(String words, int size, Color colour) {
+        Text text = new Text(words);
+        text.setFont(Font.font("System", FontWeight.BOLD, size));
+        text.setFill(colour);
+        return text;
+    }
+
+    private static boolean isRed(Card.Suit suit) {
+        return suit == Card.Suit.HEARTS || suit == Card.Suit.DIAMONDS;
+    }
+
+    // A, J, Q, K use letters, the rest use their number.
+    private static String label(Card.Rank rank) {
+        if (rank == Card.Rank.ACE) {
+            return "A";
+        } else if (rank == Card.Rank.JACK) {
+            return "J";
+        } else if (rank == Card.Rank.QUEEN) {
+            return "Q";
+        } else if (rank == Card.Rank.KING) {
+            return "K";
+        } else {
+            return String.valueOf(rank.value);
+        }
+    }
+
+    private static String symbol(Card.Suit suit) {
+        if (suit == Card.Suit.HEARTS) {
+            return "♥";
+        } else if (suit == Card.Suit.DIAMONDS) {
+            return "♦";
+        } else if (suit == Card.Suit.CLUBS) {
+            return "♣";
+        } else {
+            return "♠";
+        }
+    }
+
+}
