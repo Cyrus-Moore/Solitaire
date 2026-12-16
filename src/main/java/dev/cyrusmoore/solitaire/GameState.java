@@ -1,4 +1,5 @@
 package dev.cyrusmoore.solitaire;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -106,19 +107,19 @@ class GameState {
     }
 
 
-    // Finds the cards a move would pick up. Returns an empty list if they cannot be picked up
+    // Finds the cards a move would pick up. Returns an empty list if they cannot be picked up.
     private List<Card> cardsToMove(Move move) {
         if (move.from() == Move.Place.FREE_CELL) {
             Card card = freeCells[move.fromIndex()];
             return card == null || move.count() != 1 ? List.of() : List.of(card);
         }
-        if (move.from() != Move.Place.COLUMN) return List.of(); // foundation cards stay put
+        if (move.from() != Move.Place.COLUMN) return List.of();
 
         List<Card> column = columns.get(move.fromIndex());
         if (move.count() < 1 || move.count() > column.size()) return List.of();
         List<Card> cards = column.subList(column.size() - move.count(), column.size());
 
-        // Several cards can only move together if they are already in a proper run
+        // Checks that the cards trying to be moved are in order
         for (int i = 1; i < cards.size(); i++) {
             if (!canStack(cards.get(i), cards.get(i - 1))) return List.of();
         }
@@ -148,7 +149,7 @@ class GameState {
         return next;
     }
 
-    // Lists every legal move by trying them all. Used later for the AI.
+    // Lists every legal move by trying them all.
     List<Move> legalMoves() {
         List<Move> moves = new ArrayList<>();
         for (int i = 0; i < COLUMNS; i++) {
