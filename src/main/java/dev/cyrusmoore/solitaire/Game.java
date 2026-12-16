@@ -1,0 +1,67 @@
+package dev.cyrusmoore.solitaire;
+import java.util.ArrayList;
+import java.util.List;
+
+// One game being played: the current position, the earlier positions (for undo), and which cards the player has selected.
+class Game {
+
+    GameState state;
+    private final List<GameState> history = new ArrayList<>();
+
+    // What the player has selected.
+    private Move.Place selectedPlace;
+    private int selectedIndex;
+    private int selectedCount;
+
+    Game(long seed) {
+        newGame(seed);
+    }
+
+    // Starts again with a new deal.
+    void newGame(long seed) {
+        state = GameState.deal(seed);
+        history.clear();
+        selectedPlace = null;
+    }
+
+    // The first click selects cards, the second click tries to move them.
+    void click(Move.Place place, int index, int count) {
+        if (selectedPlace == null) {
+            select(place, index, count);
+        } else {
+            moveSelectedTo(place, index);
+        }
+    }
+
+    // Selects cards if they can actually be picked up.
+    private void select(Move.Place place, int index, int count) {
+        Move pickUp = new Move(place, index, place, index, count);
+        if (state.cardsToMove(pickUp).isEmpty()) return;
+        selectedPlace = place;
+        selectedIndex = index;
+        selectedCount = count;
+    }
+
+    // Moves the selected cards if the rules allow it. Then removes selection.
+    private void moveSelectedTo(Move.Place place, int index) {
+        Move move = new Move(selectedPlace, selectedIndex, place, index, selectedCount);
+        selectedPlace = null;
+        if (state.isLegal(move)) {
+            history.add(state);
+            state = state.apply(move);
+        }
+    }
+
+    // Goes back to the position before the last move.
+    void undo() {
+        if (history.isEmpty()) return;
+        state = history.removeLast();
+        selectedPlace = null;
+    }
+
+    // Checks whether a card is one of the selected ones. Count is how many cards will be picked up ; cards at the back have a bigger number.
+    boolean isSelected(Move.Place place, int index, int count) {
+        return selectedPlace == place && selectedIndex == index && count <= selectedCount;
+    }
+
+}

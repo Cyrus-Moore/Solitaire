@@ -9,7 +9,7 @@ class GameState {
     static final int COLUMNS = 8;
     static final int FREE_CELLS = 4;
 
-    // The eight columns. The last card in each list is the one on top, free to move.
+    // The eight columns. The last card in each list is the one at the front (which is free to move).
     final List<List<Card>> columns = new ArrayList<>();
 
     // The four free cells, null means the cell is empty.
@@ -108,7 +108,7 @@ class GameState {
 
 
     // Finds the cards a move would pick up. Returns an empty list if they cannot be picked up.
-    private List<Card> cardsToMove(Move move) {
+    List<Card> cardsToMove(Move move) {
         if (move.from() == Move.Place.FREE_CELL) {
             Card card = freeCells[move.fromIndex()];
             return card == null || move.count() != 1 ? List.of() : List.of(card);

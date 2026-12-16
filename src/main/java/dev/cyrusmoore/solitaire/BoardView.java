@@ -9,7 +9,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 
-// Draws one GameState on screen. It only shows the game, all the rules stay in GameState.
+// Draws the game on screen and passes clicks on to Game. All the rules stay in GameState.
 class BoardView extends Pane {
 
     static final int CARD_WIDTH = 90;
@@ -23,14 +23,19 @@ class BoardView extends Pane {
     static final int WIDTH = (GAP * 5) + GameState.COLUMNS * (CARD_WIDTH + GAP);
     static final int HEIGHT = 900;
 
-    BoardView() {
+    // The game being shown.
+    private final Game game;
+
+    BoardView(Game game) {
+        this.game = game;
         setPrefSize(WIDTH, HEIGHT);
         setStyle("-fx-background-color: #006536;");
     }
 
-    // Clears the board and draws the given position from scratch.
-    void draw(GameState state) {
+    // Clears the board and draws the current position from scratch.
+    void draw() {
         getChildren().clear();
+        GameState state = game.state;
 
         // Free cells go in the first four places of the top row.
         for (int i = 0; i < GameState.FREE_CELLS; i++) {
@@ -39,9 +44,10 @@ class BoardView extends Pane {
             if (card == null) {
                 cell = emptySpace("");
             } else {
-                cell = cardFace(card);
+                cell = cardFace(card, game.isSelected(Move.Place.FREE_CELL, i, 1));
             }
             place(cell, i, -TOP_ROW_X_OFFSET, TOP_ROW_Y);
+            makeClickable(cell, Move.Place.FREE_CELL, i, 1);
         }
 
         // Foundations go in the last four places of the top row.
@@ -52,19 +58,42 @@ class BoardView extends Pane {
                 pile = emptySpace(symbol(suit));
             } else {
                 Card.Rank topRank = Card.Rank.values()[top - 1];
-                pile = cardFace(new Card(topRank, suit));
+                pile = cardFace(new Card(topRank, suit), false);
             }
             place(pile, GameState.FREE_CELLS + suit.ordinal(), TOP_ROW_X_OFFSET, TOP_ROW_Y);
+            makeClickable(pile, Move.Place.FOUNDATION, suit.ordinal(), 1);
         }
 
         // Columns are drawn top to bottom, so each card overlaps the one before it.
         for (int i = 0; i < GameState.COLUMNS; i++) {
             List<Card> column = state.columns.get(i);
-            place(emptySpace(""), i, 0, COLUMNS_Y);
+            StackPane base = emptySpace("");
+            place(base, i, 0, COLUMNS_Y);
+            makeClickable(base, Move.Place.COLUMN, i, 0);
+
             for (int row = 0; row < column.size(); row++) {
-                place(cardFace(column.get(row)), i, 0, COLUMNS_Y + row * OVERLAP);
+                // Clicking a card picks up that card and every card on top of it.
+                int count = column.size() - row;
+                StackPane card = cardFace(column.get(row), game.isSelected(Move.Place.COLUMN, i, count));
+                place(card, i, 0, COLUMNS_Y + row * OVERLAP);
+                makeClickable(card, Move.Place.COLUMN, i, count);
             }
         }
+
+        if (state.isWon()) {
+            Text message = text("You win!", 80, Color.WHITE);
+            message.setX(WIDTH / 2.0 - message.getLayoutBounds().getWidth() / 2);
+            message.setY(HEIGHT / 2.0);
+            getChildren().add(message);
+        }
+    }
+
+    // When this item is clicked, tell the game what was clicked, then redraw the board.
+    private void makeClickable(StackPane item, Move.Place place, int index, int count) {
+        item.setOnMouseClicked(_ -> {
+            game.click(place, index, count);
+            draw();
+        });
     }
 
     // Puts a card on the board. Position is 0 to 7 from the left, xOffset nudges it by some pixels.
@@ -75,7 +104,15 @@ class BoardView extends Pane {
     }
 
     // Draws a card: a white rectangle with its name in the corner and a large suit in the middle.
-    private StackPane cardFace(Card card) {
+    private StackPane cardFace(Card card, boolean selected) {
+
+        // Selected cards are shaded yellow.
+        Color background;
+        if (selected) {
+            background = Color.rgb(255, 225, 120);
+        } else {
+            background = Color.rgb(240, 240, 240);
+        }
 
         Color colour;
         if (isRed(card.suit())) {
@@ -90,7 +127,7 @@ class BoardView extends Pane {
         corner.setTranslateY(4);
         StackPane.setAlignment(corner, Pos.TOP_LEFT);
 
-        return new StackPane(outline(Color.rgb(240, 240, 240), Color.BLACK), text(suit, 44, colour), corner);
+        return new StackPane(outline(background, Color.BLACK), text(suit, 44, colour), corner);
     }
 
     // Draws an empty space.
