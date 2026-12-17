@@ -32,7 +32,7 @@ class BestFirstSolver {
             statesChecked++;
             if (step.state().isWon()) return movesTo(step);
 
-            // Try every legal move from here, and keep any position that is new.
+            // Try every legal move from here, and keep any state that is new.
             for (Move move : step.state().legalMoves()) {
                 GameState next = step.state().apply(move);
                 if (seen.add(key(next))) {
@@ -43,7 +43,7 @@ class BestFirstSolver {
         return null;
     }
 
-    // The heuristic: estimates how far a position is from being won. Lower is better, 0 is a win.
+    // The heuristic: estimates how far a state is from being won. Lower is better, 0 is a win.
     static int score(GameState state) {
         int score = 0;
 
@@ -73,7 +73,7 @@ class BestFirstSolver {
         return score;
     }
 
-    // Two positions count as the same if only the order of the columns or free cells is different.
+    // Two states count as the same if only the order of the columns or free cells is different.
     private static Object key(GameState state) {
         return List.of(new HashSet<>(state.columns), new HashSet<>(Arrays.asList(state.freeCells)));
     }

@@ -74,7 +74,7 @@ class Game {
         return history.size();
     }
 
-    // Goes back to the position before the last move.
+    // Goes back to the state before the last move.
     void undo() {
         if (history.isEmpty()) return;
         state = history.removeLast();
