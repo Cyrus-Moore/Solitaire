@@ -12,7 +12,7 @@ class BestFirstSolver {
     // Default values representing points for each part of the heuristic.
     static int notOnFoundationPoints = 3;
     static int freeCellPoints = 2;
-    static int coveringPoints = 2;
+    static int coveringPoints = 1;
     static int outOfOrderPoints = 1;
 
     int statesChecked;
