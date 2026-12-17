@@ -58,6 +58,11 @@ class Game {
     // Moves the selected cards if the rules allow it. Then removes selection.
     private void moveSelectedTo(Move.Place place, int index) {
         Move move = new Move(selectedPlace, selectedIndex, place, index, selectedCount);
+        play(move);
+    }
+
+    // Makes one move if the rules allow it. The player and the AI both use this.
+    void play(Move move) {
         selectedPlace = null;
         if (state.isLegal(move)) {
             history.add(state);
