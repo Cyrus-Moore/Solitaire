@@ -1,7 +1,5 @@
 package dev.cyrusmoore.solitaire;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Random;
+
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
@@ -10,17 +8,30 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToolBar;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Random;
 
 // The JavaFX window (public so JavaFX can create it).
 public class SolitaireApp extends Application {
 
     private static final String BUTTON_STYLE = "-fx-background-color: #f0f0f0; -fx-text-fill: #141414; -fx-font-weight: bold; -fx-background-radius: 6;";
+    private static final String LABEL_STYLE = "-fx-text-fill: #f0f0f0; -fx-font-weight: bold; -fx-padding: 0 0 0 12;";
+    private static final String BAR_STYLE = "-fx-background-color: #004d29; -fx-padding: 8 20;";
 
-    // How long the AI waits between moves, so they can be followed.
+    // How long the AI waits between moves, so the AI doesn't win instantly.
     private static final int MILLIS_PER_MOVE = 150;
 
+    // How many seconds the current game has been going.
+    private int seconds = 0;
+    private final Label timeLabel = new Label();
+
+    // JavaFX calls this once the window is ready to be set up.
     @Override
     public void start(Stage stage) {
         long firstSeed = randomSeed();
@@ -29,9 +40,9 @@ public class SolitaireApp extends Application {
         board.draw();
         showSeed(stage, firstSeed);
 
-        // Shows what the AI found.
+        // Shows if the AI found a solution and how many states it checked.
         Label message = new Label();
-        message.setStyle("-fx-text-fill: #f0f0f0; -fx-font-weight: bold; -fx-padding: 0 0 0 12;");
+        message.setStyle(LABEL_STYLE);
 
         Button newGame = new Button("New game");
         newGame.setOnAction(_ -> {
@@ -40,6 +51,8 @@ public class SolitaireApp extends Application {
             board.draw();
             showSeed(stage, seed);
             message.setText("");
+            seconds = 0;
+            showTime();
         });
 
         Button undo = new Button("Undo");
@@ -49,16 +62,18 @@ public class SolitaireApp extends Application {
             message.setText("");
         });
 
-        // Solves from the current position, so it can also finish a game the player started.
+        // Solves from the current state, so it can also finish a game the player started.
         Button solve = new Button("Solve");
         solve.setOnAction(_ -> {
-            Solver solver = new Solver();
+            BestFirstSolver solver = new BestFirstSolver();
+            long startTime = System.nanoTime();
             List<Move> moves = solver.solve(game.state);
+            double solveSeconds = (System.nanoTime() - startTime) / 1_000_000_000.0;
             if (moves == null) {
-                message.setText("No solution found (checked " + solver.positionsChecked + " positions)");
+                message.setText("No solution found: " + solver.statesChecked + " states checked");
                 return;
             }
-            message.setText("Solved in " + moves.size() + " moves (checked " + solver.positionsChecked + " positions)");
+            message.setText(String.format("Solution found in %.3f seconds: %d states checked", solveSeconds, solver.statesChecked));
             if (moves.isEmpty()) return;
 
             // Play one move each time the timer ticks.
@@ -82,11 +97,27 @@ public class SolitaireApp extends Application {
         undo.setFocusTraversable(false);
         solve.setFocusTraversable(false);
 
-        // Button toolbar at the top
         BorderPane layout = new BorderPane();
 
-        ToolBar bar = new ToolBar(newGame, undo, solve, message);
-        bar.setStyle("-fx-background-color: #004d29; -fx-padding: 8 20;");
+        // Continually updates the timer, until the game is won.
+        Timeline timer = new Timeline(new KeyFrame(Duration.seconds(1), _ -> {
+            if (game.state.isWon()) return;
+            seconds++;
+            showTime();
+        }));
+        timer.setCycleCount(Timeline.INDEFINITE);
+        timer.play();
+        showTime();
+
+        // An empty space that stretches, pushing the move count and time to the right.
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+        board.movesLabel.setStyle(LABEL_STYLE);
+        timeLabel.setStyle(LABEL_STYLE);
+
+        ToolBar bar = new ToolBar(newGame, undo, solve, message, space, board.movesLabel, timeLabel);
+
+        bar.setStyle(BAR_STYLE);
         layout.setTop(bar);
 
         layout.setCenter(board);
@@ -94,6 +125,11 @@ public class SolitaireApp extends Application {
         stage.setScene(new Scene(layout));
         stage.setResizable(false);
         stage.show();
+    }
+
+    // Shows the time as minutes and seconds, rather than just seconds.
+    private void showTime() {
+        timeLabel.setText(String.format("Time: %d:%02d", seconds / 60, seconds % 60));
     }
 
     private static long randomSeed() {

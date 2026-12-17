@@ -1,41 +1,35 @@
 package dev.cyrusmoore.solitaire;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.PriorityQueue;
-import java.util.Set;
+import java.util.*;
 
-// The AI. It finds a list of moves that wins the game, using best-first search.
-// It starts the next round of searching from the position with the lowest score.
-class Solver {
+// The best-first search AI. It finds a list of moves that wins the game.
+// It starts the next round of searching from the state with the lowest score according to the heuristic.
+class BestFirstSolver {
 
-    // Give up after this many positions.
-    static final int MAX_POSITIONS = 50_000;
+    // Give up after this many states.
+    static final int MAX_STATES = 50_000;
 
-    // How many positions the last search looked at.
-    int positionsChecked;
+    int statesChecked;
 
-    // One position in the search, and the move that led to it from the previous one.
-    private record Step(GameState state, Move move, Step previous, int score) { }
+    // One state in the search, and the move that led to it from the previous one.
+    private record Step(GameState state, Move move, Step previous, int score) {
+    }
 
     // Returns the winning moves in order, or null if no solution was found.
     List<Move> solve(GameState start) {
-        positionsChecked = 0;
+        statesChecked = 0;
 
-        // Positions waiting to be explored. The lowest score always comes out first.
+        // States waiting to be explored. The lowest score always comes out first.
         PriorityQueue<Step> waiting = new PriorityQueue<>(Comparator.comparingInt(Step::score));
-        // Positions already found, so the search never goes round in circles.
+        // States already found, so the search never goes round in circles.
         Set<Object> seen = new HashSet<>();
 
         waiting.add(new Step(start, null, null, score(start)));
         seen.add(key(start));
 
-        while (!waiting.isEmpty() && positionsChecked < MAX_POSITIONS) {
+        while (!waiting.isEmpty() && statesChecked < MAX_STATES) {
             Step step = waiting.poll();
-            positionsChecked++;
+            statesChecked++;
             if (step.state().isWon()) return movesTo(step);
 
             // Try every legal move from here, and keep any position that is new.
