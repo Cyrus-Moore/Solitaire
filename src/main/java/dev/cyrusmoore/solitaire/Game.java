@@ -1,14 +1,13 @@
 package dev.cyrusmoore.solitaire;
+
 import java.util.ArrayList;
 import java.util.List;
 
-// One game being played: the current position, the earlier positions (for undo), and which cards the player has selected.
+// One game being played: the current state, the history of states, and which cards the player has selected.
 class Game {
 
     GameState state;
     private final List<GameState> history = new ArrayList<>();
-
-    // What the player has selected.
     private Move.Place selectedPlace;
     private int selectedIndex;
     private int selectedCount;
@@ -55,7 +54,7 @@ class Game {
         selectedCount = count;
     }
 
-    // Moves the selected cards if the rules allow it. Then removes selection.
+    // Moves the selected cards if the rules allow it. Then clears selection.
     private void moveSelectedTo(Move.Place place, int index) {
         Move move = new Move(selectedPlace, selectedIndex, place, index, selectedCount);
         play(move);
@@ -70,6 +69,11 @@ class Game {
         }
     }
 
+    // Counts how many moves have been made. Undoing moves reduces count.
+    int movesMade() {
+        return history.size();
+    }
+
     // Goes back to the position before the last move.
     void undo() {
         if (history.isEmpty()) return;
@@ -77,7 +81,7 @@ class Game {
         selectedPlace = null;
     }
 
-    // Checks whether a card is one of the selected ones. Count is how many cards will be picked up ; cards at the back have a bigger number.
+    // Checks whether a card is one of the selected ones. Count is how many cards will be picked up.
     boolean isSelected(Move.Place place, int index, int count) {
         return selectedPlace == place && selectedIndex == index && count <= selectedCount;
     }

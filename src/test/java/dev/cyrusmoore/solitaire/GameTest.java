@@ -1,7 +1,7 @@
 package dev.cyrusmoore.solitaire;
 
-import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GameTest {
 
@@ -21,7 +21,7 @@ class GameTest {
         Game game = new Game(1);
         GameState before = game.state;
         game.click(Move.Place.COLUMN, 0, 1);
-        game.click(Move.Place.COLUMN, 0, 1); // onto itself
+        game.click(Move.Place.COLUMN, 0, 1);
         assertSame(game.state, before);
     }
 
@@ -42,7 +42,7 @@ class GameTest {
         game.click(Move.Place.FREE_CELL, 0, 1);
         game.undo();
         assertSame(game.state, start);
-        game.undo(); // nothing left to undo, so nothing happens
+        game.undo();
         assertSame(game.state, start);
     }
 
@@ -50,7 +50,7 @@ class GameTest {
     void draggingMovesACard() {
         Game game = new Game(1);
         Card top = game.state.columns.get(0).getLast();
-        game.click(Move.Place.COLUMN, 5, 1); // an earlier selection should be ignored
+        game.click(Move.Place.COLUMN, 5, 1);
         game.drag(Move.Place.COLUMN, 0, 1, Move.Place.FREE_CELL, 3);
         assertEquals(top, game.state.freeCells[3]);
     }
