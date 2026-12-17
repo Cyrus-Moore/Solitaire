@@ -3,29 +3,24 @@ package dev.cyrusmoore.solitaire;
 import java.util.ArrayList;
 import java.util.List;
 
-// One possible state of the game, and the rules for moving to the next position.
+// One possible state of the game, and the rules for moving to the next state.
 class GameState {
 
     static final int COLUMNS = 8;
     static final int FREE_CELLS = 4;
 
-    // The eight columns. The last card in each list is the one at the front (which is free to move).
     final List<List<Card>> columns = new ArrayList<>();
-
-    // The four free cells, null means the cell is empty.
     final Card[] freeCells = new Card[FREE_CELLS];
-
-    // The highest rank placed in order on each suit's foundation, 0 if none.
     final int[] foundations = new int[Card.Suit.values().length];
 
-    // Creates an empty table
+    // Creates an empty board (8 columns no cards).
     GameState() {
         for (int i = 0; i < COLUMNS; i++) {
             columns.add(new ArrayList<>());
         }
     }
 
-    // Shuffles a deck and deals it ; four columns get 7 cards and four get 6.
+    // Shuffles a deck and deals it ; four columns get 7 cards and four get 6. (Rules from Klaver, 2022)
     static GameState deal(long seed) {
         Deck deck = new Deck();
         deck.shuffle(seed);
@@ -36,7 +31,7 @@ class GameState {
         return state;
     }
 
-    // Makes an independent copy ; so move attempts won't overwrite the current positions.
+    // Makes a copy of the boards state, so move attempts won't overwrite the current states.
     GameState copy() {
         GameState copy = new GameState();
         for (int i = 0; i < COLUMNS; i++) {
@@ -47,7 +42,7 @@ class GameState {
         return copy;
     }
 
-    // The game is won when every suit's foundation has been built up to its King.
+    // The game is won when every suit's foundation has the king.
     boolean isWon() {
         for (int top : foundations) {
             if (top != Card.Rank.KING.value) return false;
@@ -55,18 +50,19 @@ class GameState {
         return true;
     }
 
-    // Used to check a card can actually go where its moving.
+    // Used to check a card can actually go where its moving. (Rules from Klaver, 2022)
     static boolean canStack(Card moving, Card target) {
         return moving.suit().colour != target.suit().colour
                 && moving.rank().value + 1 == target.rank().value;
     }
 
-    // Each suit foundation is built up in order, starting with the Ace
+    // Checks a card moving to a foundation is actually in order.
     boolean canGoToFoundation(Card card) {
         return foundations[card.suit().ordinal()] + 1 == card.rank().value;
     }
 
     // How many cards can move together - calculated based on if the moves could be made 1 by 1.
+    // Called a "Supermove" by Klaver, 2022: maxCardsInOneMove = (empty free cells + 1) * 2 ^ (empty columns).
     int maxCardsInOneMove(boolean movingToEmptyColumn) {
         int emptyCells = 0;
         for (Card card : freeCells) {
@@ -106,13 +102,14 @@ class GameState {
         return canStack(first, target.getLast());
     }
 
-
     // Finds the cards a move would pick up. Returns an empty list if they cannot be picked up.
     List<Card> cardsToMove(Move move) {
         if (move.from() == Move.Place.FREE_CELL) {
             Card card = freeCells[move.fromIndex()];
             return card == null || move.count() != 1 ? List.of() : List.of(card);
         }
+
+        // Cards can't come back off a foundation because this would add many more moves. (Called "Worrying Back" by Klaver, 2022)
         if (move.from() != Move.Place.COLUMN) return List.of();
 
         List<Card> column = columns.get(move.fromIndex());
@@ -126,7 +123,7 @@ class GameState {
         return List.copyOf(cards);
     }
 
-    // Returns the position after a move.
+    // Returns the state after a move.
     GameState apply(Move move) {
         if (!isLegal(move)) throw new IllegalArgumentException("Illegal move: " + move);
         List<Card> cards = cardsToMove(move);
@@ -141,10 +138,12 @@ class GameState {
         }
 
         // Put them down
-        switch (move.to()) {
-            case FOUNDATION -> next.foundations[move.toIndex()]++;
-            case FREE_CELL -> next.freeCells[move.toIndex()] = cards.getFirst();
-            case COLUMN -> next.columns.get(move.toIndex()).addAll(cards);
+        if (move.to() == Move.Place.FOUNDATION) {
+            next.foundations[move.toIndex()]++;
+        } else if (move.to() == Move.Place.FREE_CELL) {
+            next.freeCells[move.toIndex()] = cards.getFirst();
+        } else {
+            next.columns.get(move.toIndex()).addAll(cards);
         }
         return next;
     }

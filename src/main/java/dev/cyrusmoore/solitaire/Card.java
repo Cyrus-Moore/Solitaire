@@ -1,6 +1,6 @@
 package dev.cyrusmoore.solitaire;
 
-// Creates a class which records the rank and suit of a card.
+// Creates a record class which records the rank and suit of a card.
 record Card(Rank rank, Suit suit) {
 
     // The possible colours a card can have.
@@ -16,10 +16,8 @@ record Card(Rank rank, Suit suit) {
         CLUBS(PossibleColours.BLACK),
         SPADES(PossibleColours.BLACK);
 
-        // Creates a variable that can be accessed to get colour.
         final PossibleColours colour;
 
-        // Constructs Suit to have a colour
         Suit(PossibleColours tempColour) {
             this.colour = tempColour;
         }
@@ -42,10 +40,8 @@ record Card(Rank rank, Suit suit) {
         QUEEN(12),
         KING(13);
 
-        // Create a variable that can be accessed to get the value.
         final int value;
 
-        // Constructs Rank to have a value.
         Rank(int value) {
             this.value = value;
         }
