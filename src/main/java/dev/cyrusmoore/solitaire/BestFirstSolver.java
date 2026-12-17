@@ -9,6 +9,12 @@ class BestFirstSolver {
     // Give up after this many states.
     static final int MAX_STATES = 50_000;
 
+    // Default values representing points for each part of the heuristic.
+    static int notOnFoundationPoints = 3;
+    static int freeCellPoints = 2;
+    static int coveringPoints = 2;
+    static int outOfOrderPoints = 1;
+
     int statesChecked;
 
     // One state in the search, and the move that led to it from the previous one.
@@ -49,12 +55,12 @@ class BestFirstSolver {
 
         // Every card still to reach a foundation.
         for (int top : state.foundations) {
-            score += 3 * (Card.Rank.KING.value - top);
+            score += notOnFoundationPoints * (Card.Rank.KING.value - top);
         }
 
         // Every free cell in use, because that space is needed for moving cards.
         for (Card card : state.freeCells) {
-            if (card != null) score += 2;
+            if (card != null) score += freeCellPoints;
         }
 
         for (List<Card> column : state.columns) {
@@ -65,9 +71,9 @@ class BestFirstSolver {
                 lowestAbove = Math.min(lowestAbove, above.rank().value);
 
                 // Cards that are out of order will have to be moved apart.
-                if (!GameState.canStack(card, above)) score += 1;
+                if (!GameState.canStack(card, above)) score += outOfOrderPoints;
                 // A card covering a lower one is in the way, as low cards are needed first.
-                if (card.rank().value > lowestAbove) score += 2;
+                if (card.rank().value > lowestAbove) score += coveringPoints;
             }
         }
         return score;

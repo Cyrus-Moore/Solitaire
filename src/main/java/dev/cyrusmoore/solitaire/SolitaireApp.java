@@ -73,7 +73,7 @@ public class SolitaireApp extends Application {
                 message.setText("No solution found: " + solver.statesChecked + " states checked");
                 return;
             }
-            message.setText(String.format("Solution found in %.3f seconds: %d states checked", solveSeconds, solver.statesChecked));
+            message.setText(String.format("Solution found in %.4f seconds: %d states checked", solveSeconds, solver.statesChecked));
             if (moves.isEmpty()) return;
 
             // Play one move each time the timer ticks.
