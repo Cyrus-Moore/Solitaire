@@ -23,7 +23,7 @@ tasks.test {
 
 application {
     mainClass.set("dev.cyrusmoore.solitaire.Main")
-    applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics")
+    applicationDefaultJvmArgs = listOf("--enable-native-access=javafx.graphics", "-Djavafx.animation.pulse=180")
 }
 
 javafx {
