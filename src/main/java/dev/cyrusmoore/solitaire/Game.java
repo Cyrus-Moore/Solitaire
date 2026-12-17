@@ -33,6 +33,19 @@ class Game {
         }
     }
 
+    // Dragging does the same as two clicks: pick the cards up, then put them down.
+    void drag(Move.Place from, int fromIndex, int count, Move.Place to, int toIndex) {
+        selectedPlace = null;
+        click(from, fromIndex, count);
+        click(to, toIndex, 1);
+    }
+
+    // Checks there are cards here, and that they are in order if there is more than one.
+    boolean canPickUp(Move.Place place, int index, int count) {
+        Move pickUp = new Move(place, index, place, index, count);
+        return !state.cardsToMove(pickUp).isEmpty();
+    }
+
     // Selects cards if they can actually be picked up.
     private void select(Move.Place place, int index, int count) {
         Move pickUp = new Move(place, index, place, index, count);

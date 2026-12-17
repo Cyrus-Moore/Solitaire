@@ -1,4 +1,5 @@
 package dev.cyrusmoore.solitaire;
+import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Pos;
 import javafx.scene.layout.Pane;
@@ -9,7 +10,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 
-// Draws the game on screen and passes clicks on to Game. All the rules stay in GameState.
+// Draws the game on screen and passes clicks and drags on to Game. All the rules stay in GameState.
 class BoardView extends Pane {
 
     static final int CARD_WIDTH = 90;
@@ -25,6 +26,10 @@ class BoardView extends Pane {
 
     // The game being shown.
     private final Game game;
+
+    // Where the mouse was when a drag started.
+    private double dragStartX;
+    private double dragStartY;
 
     BoardView(Game game) {
         this.game = game;
@@ -48,6 +53,7 @@ class BoardView extends Pane {
             }
             place(cell, i, -TOP_ROW_X_OFFSET, TOP_ROW_Y);
             makeClickable(cell, Move.Place.FREE_CELL, i, 1);
+            makeDraggable(List.of(cell), Move.Place.FREE_CELL, i);
         }
 
         // Foundations go in the last four places of the top row.
@@ -71,12 +77,19 @@ class BoardView extends Pane {
             place(base, i, 0, COLUMNS_Y);
             makeClickable(base, Move.Place.COLUMN, i, 0);
 
+            List<StackPane> cards = new ArrayList<>();
             for (int row = 0; row < column.size(); row++) {
                 // Clicking a card picks up that card and every card on top of it.
                 int count = column.size() - row;
                 StackPane card = cardFace(column.get(row), game.isSelected(Move.Place.COLUMN, i, count));
                 place(card, i, 0, COLUMNS_Y + row * OVERLAP);
                 makeClickable(card, Move.Place.COLUMN, i, count);
+                cards.add(card);
+            }
+
+            // Dragging a card also moves every card on top of it.
+            for (int row = 0; row < cards.size(); row++) {
+                makeDraggable(cards.subList(row, cards.size()), Move.Place.COLUMN, i);
             }
         }
 
@@ -90,10 +103,57 @@ class BoardView extends Pane {
 
     // When this item is clicked, tell the game what was clicked, then redraw the board.
     private void makeClickable(StackPane item, Move.Place place, int index, int count) {
-        item.setOnMouseClicked(_ -> {
+        item.setOnMouseClicked(event -> {
+            if (!event.isStillSincePress()) return; // The mouse moved, so this was a drag
             game.click(place, index, count);
             draw();
         });
+    }
+
+    // Lets the player drag these cards by the first one. The rest follow it.
+    private void makeDraggable(List<StackPane> cards, Move.Place place, int index) {
+        if (!game.canPickUp(place, index, cards.size())) return;
+        StackPane first = cards.get(0);
+
+        // Mouse pressed: remember where the drag started.
+        first.setOnMousePressed(event -> {
+            dragStartX = event.getSceneX();
+            dragStartY = event.getSceneY();
+        });
+
+        // Mouse moving: move the cards by the same distance as the mouse.
+        first.setOnMouseDragged(event -> {
+            for (StackPane card : cards) {
+                card.setTranslateX(event.getSceneX() - dragStartX);
+                card.setTranslateY(event.getSceneY() - dragStartY);
+                card.setViewOrder(-1); // Draw on top of everything else
+            }
+        });
+
+        // Mouse released: try the move, then redraw. If it was not allowed the cards go back.
+        first.setOnMouseReleased(event -> {
+            if (event.isStillSincePress()) return; // The mouse did not move, so this was a click
+            double centreX = first.getLayoutX() + first.getTranslateX() + CARD_WIDTH / 2.0;
+            double centreY = first.getLayoutY() + first.getTranslateY() + CARD_HEIGHT / 2.0;
+            dropAt(centreX, centreY, place, index, cards.size());
+            draw();
+        });
+    }
+
+    // Works out which place the cards were dropped on, then tells the game.
+    private void dropAt(double x, double y, Move.Place from, int fromIndex, int count) {
+
+        // Turn pixels into a position from 0 to 7, the opposite of what place() does.
+        int position = (int) ((x - GAP * 2.5) / (CARD_WIDTH + GAP));
+        position = Math.max(0, Math.min(7, position));
+
+        if (y > COLUMNS_Y - GAP) {
+            game.drag(from, fromIndex, count, Move.Place.COLUMN, position);
+        } else if (position < GameState.FREE_CELLS) {
+            game.drag(from, fromIndex, count, Move.Place.FREE_CELL, position);
+        } else {
+            game.drag(from, fromIndex, count, Move.Place.FOUNDATION, position - GameState.FREE_CELLS);
+        }
     }
 
     // Puts a card on the board. Position is 0 to 7 from the left, xOffset nudges it by some pixels.

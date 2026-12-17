@@ -46,4 +46,13 @@ class GameTest {
         assertSame(game.state, start);
     }
 
+    @Test
+    void draggingMovesACard() {
+        Game game = new Game(1);
+        Card top = game.state.columns.get(0).getLast();
+        game.click(Move.Place.COLUMN, 5, 1); // an earlier selection should be ignored
+        game.drag(Move.Place.COLUMN, 0, 1, Move.Place.FREE_CELL, 3);
+        assertEquals(top, game.state.freeCells[3]);
+    }
+
 }
