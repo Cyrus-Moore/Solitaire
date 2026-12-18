@@ -61,7 +61,7 @@ The score is a heuristic, which estimates how far a state is from being won:
 
 | Values | Solved | Moves | States checked | Time |
 |---|---|---|---|---|
-| 3,2,2,1 (original) | 476/500 | 104 | 394 | 0.0090 s |
+| 3,2,2,1 **(original)** | 476/500 | 104 | 394 | 0.0090 s |
 | 2,2,2,1 | 477/500 | 105 | 402 | 0.0093 s |
 | 4,2,2,1 | 477/500 | 104 | 367 | 0.0086 s |
 | 3,0,2,1 | 472/500 | 116 | 656 | 0.0137 s |
