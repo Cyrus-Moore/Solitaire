@@ -30,3 +30,9 @@ javafx {
     version = "27"
     modules = listOf("javafx.controls", "javafx.media")
 }
+
+tasks.register<JavaExec>("experiment") {
+    description = "Runs the heuristic experiments"
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("dev.cyrusmoore.solitaire.HeuristicExperiment")
+}
